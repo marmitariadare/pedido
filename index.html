@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Marmitaria Da Re</title>
+    <style>
+        body { font-family: sans-serif; background-color: #1a1a1a; color: #f1f1f1; padding: 15px; margin: 0; }
+        .container { max-width: 450px; margin: auto; background: #262626; padding: 15px; border-radius: 15px; border: 2px solid #d4af37; }
+        .header { text-align: center; margin-bottom: 15px; }
+        .header img { border-radius: 50%; border: 2px solid #d4af37; max-width: 80px; height: 80px; }
+        h2, h3 { color: #d4af37; text-align: center; }
+        input[type="text"], select, textarea { width: 100%; padding: 12px; margin: 8px 0; border-radius: 8px; border: none; font-size: 16px; box-sizing: border-box; }
+        
+        /* Checkboxes Alinhados */
+        .checkbox-group { background: #333; padding: 10px; border-radius: 8px; margin: 10px 0; }
+        .item-check { display: flex; align-items: center; margin: 12px 0; cursor: pointer; }
+        .item-check input { width: 22px; height: 22px; margin-right: 12px; }
+
+        .qtd-container { display: flex; align-items: center; justify-content: center; gap: 25px; margin: 20px 0; }
+        .btn-qtd { background: #d4af37; border: none; width: 45px; height: 45px; border-radius: 50%; font-size: 24px; font-weight: bold; cursor: pointer; }
+        
+        .btn-adicionar { background-color: #d4af37; color: #1a1a1a; font-weight: bold; width: 100%; padding: 15px; border-radius: 8px; border: none; cursor: pointer; font-size: 16px; }
+        .btn-enviar { background-color: #25d366; color: white; font-weight: bold; width: 100%; padding: 18px; border-radius: 8px; border: none; cursor: pointer; margin-top: 20px; font-size: 18px; }
+        
+        #carrinho { background: #111; border: 1px dashed #d4af37; padding: 10px; margin-top: 20px; border-radius: 8px; display: none; }
+        .hidden { display: none; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="header">
+        <img src="logo.webp" alt="Logo">
+        <h2>MARMITARIA DA RE</h2>
+    </div>
+    
+    <input type="text" id="nome" placeholder="Seu Nome">
+    <input type="text" id="endereco" placeholder="Endereço Completo">
+
+    <hr style="border: 0.5px solid #d4af37;">
+
+    <h3>MONTAR PEDIDO</h3>
+    <select id="tipoPrato" onchange="verificarPrato()">
+        <option value="Personalizada">Marmita Personalizada</option>
+        <option value="Escondidinho de Carne Moida">Escondidinho de Carne Moida</option>
+        <option value="Escondidinho de Frango">Escondidinho de Frango</option>
+    </select>
+
+    <div id="secaoPersonalizada">
+        <select id="proteina">
+            <option value="">Escolha a Proteína...</option>
+            <option>Frango Desfiado</option>
+            <option>Frango Trinchado</option>
+            <option>File Trinchado</option>
+            <option>Suino Trinchado</option>
+            <option>Carne Moida</option>
+            <option>Carne de Panela</option>
+            <option>File de Tilapia</option>
+        </select>
+
+        <select id="carboidrato">
+            <option value="">Escolha o Carboidrato...</option>
+            <option>Arroz Branco</option>
+            <option>Arroz Integral</option>
+            <option>Arroz com Brocolis e Cenoura</option>
+            <option>Penne Integral</option>
+        </select>
+
+        <div class="checkbox-group">
+            <b style="color: #d4af37;">Acompanhamentos (Máx 3):</b>
+            <label class="item-check"><input type="checkbox" name="extra" value="Feijao Carioca"> Feijão Carioca</label>
+            <label class="item-check"><input type="checkbox" name="extra" value="Feijao Preto"> Feijão Preto</label>
+            <label class="item-check"><input type="checkbox" name="extra" value="Legumes"> Legumes ao vapor</label>
+            <label class="item-check"><input type="checkbox" name="extra" value="Batata Doce"> Batata Doce</label>
+            <label class="item-check"><input type="checkbox" name="extra" value="Pure Batata"> Purê de Batata</label>
+            <label class="item-check"><input type="checkbox" name="extra" value="Pure Abobora"> Purê de Abóbora</label>
+        </div>
+    </div>
+
+    <textarea id="observacao" placeholder="Alguma observação?"></textarea>
+
+    <div class="qtd-container">
+        <button type="button" class="btn-qtd" onclick="ajustarQtd(-1)">-</button>
+        <b id="valor-qtd" style="font-size: 24px;">1</b>
+        <button type="button" class="btn-qtd" onclick="ajustarQtd(1)">+</button>
+    </div>
+
+    <button type="button" class="btn-adicionar" onclick="adicionar()">ADICIONAR AO CARRINHO</button>
+
+    <div id="carrinho">
+        <h3>MEU CARRINHO</h3>
+        <div id="lista-pedido"></div>
+    </div>
+
+    <button type="button" class="btn-enviar" onclick="enviar()">ENVIAR WHATSAPP</button>
+</div>
+
+<script>
+    let carrinhoDeItens = [];
+    let contador = 1;
+
+    // Bloqueio de 3 itens
+    document.addEventListener('click', function(e) {
+        if(e.target.name === 'extra') {
+            let n = document.querySelectorAll('input[name="extra"]:checked').length;
+            if(n > 3) {
+                e.target.checked = false;
+                alert("Máximo 3 acompanhamentos!");
+            }
+        }
+    });
+
+    function verificarPrato() {
+        let tipo = document.getElementById('tipoPrato').value;
+        let div = document.getElementById('secaoPersonalizada');
+        if(tipo === "Personalizada") {
+            div.style.display = "block";
+        } else {
+            div.style.display = "none";
+        }
+    }
+
+    function ajustarQtd(v) {
+        contador += v;
+        if(contador < 1) contador = 1;
+        document.getElementById('valor-qtd').innerText = contador;
+    }
+
+    function adicionar() {
+        let tipo = document.getElementById('tipoPrato').value;
+        let obs = document.getElementById('observacao').value;
+        let itemTxt = "";
+
+        if(tipo === "Personalizada") {
+            let prot = document.getElementById('proteina').value;
+            let carb = document.getElementById('carboidrato').value;
+            let extras = Array.from(document.querySelectorAll('input[name="extra"]:checked')).map(i => i.value).join(", ");
+            
+            if(!prot || !carb) {
+                alert("Selecione Proteína e Carboidrato!");
+                return;
+            }
+            itemTxt = prot + " + " + carb + " (" + (extras || "Sem extras") + ")";
+        } else {
+            itemTxt = tipo;
+        }
+
+        if(obs) itemTxt += " [Obs: " + obs + "]";
+        
+        carrinhoDeItens.push({nome: itemTxt, qtd: contador});
+        
+        // Atualizar visual
+        document.getElementById('carrinho').style.display = "block";
+        let lista = document.getElementById('lista-pedido');
+        lista.innerHTML += "<div>" + contador + "x - " + itemTxt + "</div>";
+        
+        // Limpar
+        contador = 1;
+        document.getElementById('valor-qtd').innerText = "1";
+        document.getElementById('observacao').value = "";
+        document.querySelectorAll('input[name="extra"]').forEach(i => i.checked = false);
+        alert("Adicionado!");
+    }
+
+    function enviar() {
+        let cliente = document.getElementById('nome').value;
+        let local = document.getElementById('endereco').value;
+        
+        if(!cliente || !local || carrinhoDeItens.length === 0) {
+            alert("Preencha Nome, Endereço e adicione o item!");
+            return;
+        }
+
+        let textoZap = "NOVO PEDIDO - MARMITARIA DA RE\n\n";
+        textoZap += "Cliente: " + cliente + "\n";
+        textoZap += "Endereço: " + local + "\n\n";
+        textoZap += "ITENS:\n";
+        
+        carrinhoDeItens.forEach(i => {
+            textoZap += "• (" + i.qtd + "x) " + i.nome + "\n";
+        });
+
+        window.open("https://wa.me/5585996649509?text=" + encodeURIComponent(textoZap));
+    }
+</script>
+
+</body>
+</html>
